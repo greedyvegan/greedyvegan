@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trickster Spades - Card Game Online</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background-color: #f5f5f5;
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        .header {
+            background-color: #1a1a1a;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo img {
+            width: 80px;
+            height: 60px;
+        }
+
+        .logo-text {
+            font-size: 28px;
+            font-weight: 300;
+            color: white;
+        }
+
+        .logo-text .spades {
+            color: white;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-menu a {
+            color: white;
+            text-decoration: none;
+            font-size: 16px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        .nav-menu a:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .play-now-btn {
+            background-color: #2d5a27;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.3s;
+        }
+
+        .play-now-btn:hover {
+            background-color: #3d6a37;
+        }
+
+        .play-icon {
+            width: 0;
+            height: 0;
+            border-left: 8px solid white;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+        }
+
+        /* Main Game Container */
+        .game-container {
+            display: flex;
+            height: calc(100vh - 80px);
+            background-color: #f0f0f0;
+        }
+
+        /* Game Table */
+        .game-table {
+            flex: 1;
+            background: linear-gradient(135deg, #2d5a27 0%, #1a3a1a 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Table Surface */
+        .table-surface {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            height: 350px;
+            background: radial-gradient(ellipse at center, #3a6a3a 0%, #2d5a27 70%);
+            border-radius: 200px;
+            box-shadow: 
+                inset 0 0 50px rgba(0, 0, 0, 0.3),
+                0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Player Positions */
+        .player {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .player-north {
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .player-east {
+            right: -60px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .player-south {
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .player-west {
+            left: -60px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .player-name {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        /* Card Fan Representation */
+        .card-fan {
+            display: flex;
+            gap: 2px;
+        }
+
+        .card-back {
+            width: 20px;
+            height: 28px;
+            background: linear-gradient(135deg, #4a4a8a 0%, #2a2a6a 100%);
+            border: 1px solid #1a1a4a;
+            border-radius: 3px;
+            transform-origin: bottom center;
+        }
+
+        .card-back:nth-child(1) { transform: rotate(-15deg); }
+        .card-back:nth-child(2) { transform: rotate(-10deg); }
+        .card-back:nth-child(3) { transform: rotate(-5deg); }
+        .card-back:nth-child(4) { transform: rotate(0deg); }
+        .card-back:nth-child(5) { transform: rotate(5deg); }
+        .card-back:nth-child(6) { transform: rotate(10deg); }
+        .card-back:nth-child(7) { transform: rotate(15deg); }
+
+        /* Bidding Interface */
+        .bidding-interface {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 10;
+        }
+
+        .bidding-prompt {
+            font-size: 16px;
+            margin-bottom: 15px;
+            background-color: rgba(0, 0, 0, 0.8);
+            padding: 8px 16px;
+            border-radius: 8px;
+        }
+
+        .bid-buttons {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .bid-btn {
+            width: 35px;
+            height: 35px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .bid-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .bid-btn.nil {
+            background-color: #d32f2f;
+            color: white;
+        }
+
+        .bid-btn.number {
+            background-color: #ffffff;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .bid-btn.number:hover {
+            background-color: #f0f0f0;
+        }
+
+        /* Player Hand */
+        .player-hand {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 4px;
+        }
+
+        .playing-card {
+            width: 60px;
+            height: 84px;
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 4px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .playing-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-top, .card-bottom {
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .card-bottom {
+            transform: rotate(180deg);
+        }
+
+        .card-center {
+            align-self: center;
+            font-size: 24px;
+        }
+
+        .red { color: #d32f2f; }
+        .black { color: #333; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 300px;
+            background-color: #2a2a2a;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            margin-bottom: 20px;
+            font-size: 18px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+        }
+
+        .rule-option {
+            background-color: #3a3a3a;
+            margin-bottom: 8px;
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .rule-option:hover {
+            background-color: #444;
+        }
+
+        .rule-option .spade-icon {
+            color: #666;
+        }
+
+        .rule-option .arrow {
+            color: #888;
+        }
+
+        /* Menu Icon in Game */
+        .game-menu-icon {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 30px;
+            height: 30px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 20;
+        }
+
+        .menu-line {
+            width: 18px;
+            height: 2px;
+            background-color: white;
+            margin: 2px 0;
+        }
+
+        /* Chat Icon */
+        .chat-icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 30px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 20;
+            color: white;
+            font-size: 16px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 200px;
+            }
+            
+            .nav-menu {
+                display: none;
+            }
+            
+            .logo-text {
+                font-size: 20px;
+            }
+        }
+
+        /* Animation for card dealing */
+        @keyframes dealCard {
+            from {
+                transform: translateX(-200px) rotate(-90deg);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .playing-card.dealing {
+            animation: dealCard 0.5s ease-out;
+        }
+
+        /* Score display */
+        .score-display {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Crect x='10' y='20' width='35' height='50' rx='5' fill='%23fff' stroke='%23ccc'/%3E%3Crect x='25' y='10' width='35' height='50' rx='5' fill='%23fff' stroke='%23ccc'/%3E%3Crect x='40' y='5' width='35' height='50' rx='5' fill='%23fff' stroke='%23ccc'/%3E%3Cpath d='M55 25 L65 35 L55 45 L50 40 L55 35 L50 30 Z' fill='%23333'/%3E%3C/svg%3E" alt="Trickster Cards Logo">
+            <span class="logo-text">Trickster <span class="spades">Spades</span></span>
+        </div>
+        
+        <nav>
+            <ul class="nav-menu">
+                <li><a href="#games">Games</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#help">Help</a></li>
+            </ul>
+        </nav>
+        
+        <button class="play-now-btn" onclick="startGame()">
+            <div class="play-icon"></div>
+            Play Now
+        </button>
+    </header>
+
+    <!-- Main Game Container -->
+    <div class="game-container">
+        <!-- Game Table Area -->
+        <div class="game-table">
+            <!-- Menu Icon -->
+            <div class="game-menu-icon" onclick="toggleMenu()">
+                <div class="menu-line"></div>
+                <div class="menu-line"></div>
+                <div class="menu-line"></div>
+            </div>
+
+            <!-- Chat Icon -->
+            <div class="chat-icon" onclick="toggleChat()">💬</div>
+
+            <!-- Score Display -->
+            <div class="score-display">
+                Round • 5
+            </div>
+
+            <!-- Table Surface -->
+            <div class="table-surface">
+                <!-- North Player -->
+                <div class="player player-north">
+                    <div class="player-name">Blake</div>
+                    <div class="card-fan">
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                    </div>
+                </div>
+
+                <!-- East Player -->
+                <div class="player player-east">
+                    <div class="player-name">Cassie</div>
+                    <div class="card-fan">
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                    </div>
+                </div>
+
+                <!-- West Player -->
+                <div class="player player-west">
+                    <div class="player-name">Ronnie</div>
+                    <div class="card-fan">
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                        <div class="card-back"></div>
+                    </div>
+                </div>
+
+                <!-- South Player (You) -->
+                <div class="player player-south">
+                    <div class="player-name">Marcus</div>
+                </div>
+
+                <!-- Bidding Interface -->
+                <div class="bidding-interface">
+                    <div class="bidding-prompt">Your turn to bid</div>
+                    <div class="bid-buttons">
+                        <button class="bid-btn nil" onclick="placeBid('nil')">Nil</button>
+                        <button class="bid-btn number" onclick="placeBid(1)">1</button>
+                        <button class="bid-btn number" onclick="placeBid(2)">2</button>
+                        <button class="bid-btn number" onclick="placeBid(3)">3</button>
+                        <button class="bid-btn number" onclick="placeBid(4)">4</button>
+                        <button class="bid-btn number" onclick="placeBid(5)">5</button>
+                        <button class="bid-btn number" onclick="placeBid(6)">6</button>
+                    </div>
+                    <div class="bid-buttons">
+                        <button class="bid-btn number" onclick="placeBid(7)">7</button>
+                        <button class="bid-btn number" onclick="placeBid(8)">8</button>
+                        <button class="bid-btn number" onclick="placeBid(9)">9</button>
+                        <button class="bid-btn number" onclick="placeBid(10)">10</button>
+                        <button class="bid-btn number" onclick="placeBid(11)">11</button>
+                        <button class="bid-btn number" onclick="placeBid(12)">12</button>
+                        <button class="bid-btn number" onclick="placeBid(13)">13</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player's Hand -->
+            <div class="player-hand" id="playerHand">
+                <!-- Cards will be generated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h3>Your Rules</h3>
+            
+            <div class="rule-option" onclick="selectRule('ace-high')">
+                <span>♠ Ace-High</span>
+                <span class="arrow">▶</span>
+            </div>
+            
+            <div class="rule-option" onclick="selectRule('joker-deuce')">
+                <span>♠ Joker-Joker-Deuce-Deuce</span>
+                <span class="arrow">▶</span>
+            </div>
+            
+            <div class="rule-option" onclick="selectRule('joker-ace')">
+                <span>♠ Joker-Joker-Deuce-Ace</span>
+                <span class="arrow">▶</span>
+            </div>
+            
+            <div class="rule-option" onclick="selectRule('basic')">
+                <span>♠ Basic Spades</span>
+                <span class="arrow">▶</span>
+            </div>
+            
+            <div class="rule-option" onclick="selectRule('custom')">
+                <span>♠ Custom Rules</span>
+                <span class="arrow">▶</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            currentBid: null,
+            playerCards: [],
+            biddingPhase: true,
+            scores: { team1: 0, team2: 0 },
+            tricks: { team1: 0, team2: 0 }
+        };
+
+        // Card suits and values
+        const suits = ['♠', '♥', '♦', '♣'];
+        const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        
+        // Initialize the game
+        function initializeGame() {
+            dealCards();
+            updateDisplay();
+        }
+
+        // Deal cards to player
+        function dealCards() {
+            gameState.playerCards = [];
+            
+            // Generate a random hand of 13 cards
+            const deck = [];
+            suits.forEach(suit => {
+                values.forEach(value => {
+                    deck.push({ suit, value });
+                });
+            });
+            
+            // Shuffle and deal 13 cards
+            for (let i = 0; i < 13; i++) {
+                const randomIndex = Math.floor(Math.random() * deck.length);
+                gameState.playerCards.push(deck.splice(randomIndex, 1)[0]);
+            }
+            
+            // Sort cards (Spades first, then by value)
+            gameState.playerCards.sort((a, b) => {
+                if (a.suit === '♠' && b.suit !== '♠') return -1;
+                if (a.suit !== '♠' && b.suit === '♠') return 1;
+                return values.indexOf(a.value) - values.indexOf(b.value);
+            });
+            
+            displayPlayerCards();
+        }
+
+        // Display player's cards
+        function displayPlayerCards() {
+            const handElement = document.getElementById('playerHand');
+            handElement.innerHTML = '';
+            
+            gameState.playerCards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'playing-card dealing';
+                cardElement.onclick = () => playCard(index);
+                
+                const isRed = card.suit === '♥' || card.suit === '♦';
+                const colorClass = isRed ? 'red' : 'black';
+                
+                cardElement.innerHTML = `
+                    <div class="card-top ${colorClass}">${card.value}<br>${card.suit}</div>
+                    <div class="card-center ${colorClass}">${card.suit}</div>
+                    <div class="card-bottom ${colorClass}">${card.value}<br>${card.suit}</div>
+                `;
+                
+                // Add dealing animation with delay
+                setTimeout(() => {
+                    handElement.appendChild(cardElement);
+                }, index * 100);
+            });
+        }
+
+        // Place a bid
+        function placeBid(bid) {
+            gameState.currentBid = bid;
+            
+            // Hide bidding interface
+            const biddingInterface = document.querySelector('.bidding-interface');
+            biddingInterface.style.display = 'none';
+            
+            // Show message
+            const message = document.createElement('div');
+            message.style.position = 'absolute';
+            message.style.top = '50%';
+            message.style.left = '50%';
+            message.style.transform = 'translate(-50%, -50%)';
+            message.style.color = 'white';
+            message.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+            message.style.padding = '12px 24px';
+            message.style.borderRadius = '8px';
+            message.style.fontSize = '16px';
+            message.style.zIndex = '30';
+            message.textContent = `You bid ${bid === 'nil' ? 'Nil' : bid}. Waiting for other players...`;
+            
+            document.querySelector('.table-surface').appendChild(message);
+            
+            // Simulate other players bidding
+            setTimeout(() => {
+                message.textContent = 'All bids placed. Starting play...';
+                setTimeout(() => {
+                    message.remove();
+                    gameState.biddingPhase = false;
+                    startCardPlay();
+                }, 2000);
+            }, 3000);
+            
+            console.log(`Player bid: ${bid}`);
+        }
+
+        // Start card playing phase
+        function startCardPlay() {
+            const playMessage = document.createElement('div');
+            playMessage.style.position = 'absolute';
+            playMessage.style.top = '50%';
+            playMessage.style.left = '50%';
+            playMessage.style.transform = 'translate(-50%, -50%)';
+            playMessage.style.color = 'white';
+            playMessage.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+            playMessage.style.padding = '12px 24px';
+            playMessage.style.borderRadius = '8px';
+            playMessage.style.fontSize = '16px';
+            playMessage.style.zIndex = '30';
+            playMessage.textContent = 'Your turn to play a card';
+            
+            document.querySelector('.table-surface').appendChild(playMessage);
+            
+            setTimeout(() => {
+                playMessage.remove();
+            }, 2000);
+        }
+
+        // Play a card
+        function playCard(cardIndex) {
+            if (gameState.biddingPhase) return;
+            
+            const card = gameState.playerCards[cardIndex];
+            console.log(`Playing card: ${card.value} of ${card.suit}`);
+            
+            // Remove card from hand
+            gameState.playerCards.splice(cardIndex, 1);
+            displayPlayerCards();
+            
+            // Show played card in center
+            showPlayedCard(card, 'south');
+            
+            // Simulate other players playing cards
+            setTimeout(() => {
+                simulateOtherPlayers();
+            }, 1000);
+        }
+
+        // Show played card in the center
+        function showPlayedCard(card, position) {
+            const tableSurface = document.querySelector('.table-surface');
+            const cardElement = document.createElement('div');
+            cardElement.className = 'playing-card';
+            cardElement.style.position = 'absolute';
+            cardElement.style.width = '45px';
+            cardElement.style.height = '63px';
+            cardElement.style.fontSize = '10px';
+            
+            const isRed = card.suit === '♥' || card.suit === '♦';
+            const colorClass = isRed ? 'red' : 'black';
+            
+            cardElement.innerHTML = `
+                <div class="card-top ${colorClass}">${card.value}<br>${card.suit}</div>
+                <div class="card-center ${colorClass}">${card.suit}</div>
+                <div class="card-bottom ${colorClass}">${card.value}<br>${card.suit}</div>
+            `;
+            
+            // Position based on player position
+            const positions = {
+                north: { top: '30%', left: '50%', transform: 'translate(-50%, -50%)' },
+                east: { top: '50%', right: '30%', transform: 'translate(50%, -50%)' },
+                south: { bottom: '30%', left: '50%', transform: 'translate(-50%, 50%)' },
+                west: { top: '50%', left: '30%', transform: 'translate(-50%, -50%)' }
+            };
+            
+            const pos = positions[position];
+            Object.keys(pos).forEach(key => {
+                cardElement.style[key] = pos[key];
+            });
+            
+            tableSurface.appendChild(cardElement);
+        }
+
+        // Simulate other players
+        function simulateOtherPlayers() {
+            const players = ['west', 'north', 'east'];
+            const sampleCards = [
+                { value: 'K', suit: '♠' },
+                { value: '7', suit: '♥' },
+                { value: 'A', suit: '♣' }
+            ];
+            
+            players.forEach((player, index) => {
+                setTimeout(() => {
+                    showPlayedCard(sampleCards[index], player);
+                    if (index === players.length - 1) {
+                        // End of trick
+                        setTimeout(() => {
+                            clearPlayedCards();
+                            if (gameState.playerCards.length > 0) {
+                                showNextTurnMessage();
+                            } else {
+                                showGameEnd();
+                            }
+                        }, 2000);
+                    }
+                }, (index + 1) * 1000);
+            });
+        }
+
+        // Clear played cards from table
+        function clearPlayedCards() {
+            const tableSurface = document.querySelector('.table-surface');
+            const playedCards = tableSurface.querySelectorAll('.playing-card:not(.dealing)');
+            playedCards.forEach(card => {
+                if (!card.parentElement.classList.contains('player-hand')) {
+                    card.remove();
+                }
+            });
+        }
+
+        // Show next turn message
+        function showNextTurnMessage() {
+            const message = document.createElement('div');
+            message.style.position = 'absolute';
+            message.style.top = '50%';
+            message.style.left = '50%';
+            message.style.transform = 'translate(-50%, -50%)';
+            message.style.color = 'white';
+            message.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+            message.style.padding = '12px 24px';
+            message.style.borderRadius = '8px';
+            message.style.fontSize = '16px';
+            message.style.zIndex = '30';
+            message.textContent = 'Your turn to play';
+            
+            document.querySelector('.table-surface').appendChild(message);
+            
+            setTimeout(() => {
+                message.remove();
+            }, 2000);
+        }
+
+        // Show game end
+        function showGameEnd() {
+            const message = document.createElement('div');
+            message.style.position = 'absolute';
+            message.style.top = '50%';
+            message.style.left = '50%';
+            message.style.transform = 'translate(-50%, -50%)';
+            message.style.color = 'white';
+            message.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+            message.style.padding = '24px';
+            message.style.borderRadius = '12px';
+            message.style.fontSize = '18px';
+            message.style.textAlign = 'center';
+            message.style.zIndex = '40';
+            message.innerHTML = `
+                <div style="margin-bottom: 16px;">🎉 Hand Complete! 🎉</div>
+                <button onclick="startNewHand()" style="background: #2d5a27; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 16px;">
+                    Start New Hand
+                </button>
+            `;
+            
+            document.querySelector('.table-surface').appendChild(message);
+        }
+
+        // Start new hand
+        function startNewHand() {
+            // Reset game state
+            gameState.biddingPhase = true;
+            gameState.currentBid = null;
+            
+            // Clear messages
+            const tableSurface = document.querySelector('.table-surface');
+            const messages = tableSurface.querySelectorAll('div:not(.player)');
+            messages.forEach(msg => {
+                if (!msg.classList.contains('player')) {
+                    msg.remove();
+                }
+            });
+            
+            // Show bidding interface
+            const biddingInterface = document.querySelector('.bidding-interface');
+            biddingInterface.style.display = 'block';
+            
+            // Deal new cards
+            dealCards();
+        }
+
+        // Start game
+        function startGame() {
+            console.log('Starting new game...');
+            startNewHand();
+        }
+
+        // Toggle menu
+        function toggleMenu() {
+            alert('Menu clicked - Game options would appear here');
+        }
+
+        // Toggle chat
+        function toggleChat() {
+            alert('Chat clicked - Chat interface would appear here');
+        }
+
+        // Select rule
+        function selectRule(rule) {
+            console.log(`Selected rule: ${rule}`);
+            // Update UI to show selected rule
+            document.querySelectorAll('.rule-option').forEach(option => {
+                option.style.backgroundColor = '#3a3a3a';
+            });
+            event.target.closest('.rule-option').style.backgroundColor = '#4a4a4a';
+        }
+
+        // Update display
+        function updateDisplay() {
+            // Update any dynamic content
+        }
+
+        // Initialize the game when page loads
+        window.addEventListener('load', () => {
+            setTimeout(initializeGame, 500);
+        });
+
+        // Add some interactive hover effects
+        document.addEventListener('DOMContentLoaded', () => {
+            // Add hover effect to cards
+            const cards = document.querySelectorAll('.playing-card');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    if (!gameState.biddingPhase) {
+                        card.style.transform = 'translateY(-15px)';
+                    }
+                });
+                
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'translateY(0)';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
